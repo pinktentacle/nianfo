@@ -31,7 +31,8 @@ Engine_Nianfo : CroneEngine {
 			var rate = Lag.kr(\rate.kr(1), 0.15) * In.kr(\batbus.kr(0)) * wander;
 			var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, loop: 1);
 			sig = sig * env * Lag.kr(\amp.kr(0.7), 0.1);
-			Out.kr(\meter.kr(0), Amplitude.kr(sig, 0.02, 0.3));
+			// (Amplitude.kr on an audio input runs its times 64 times too fast)
+			Out.kr(\meter.kr(0), A2K.kr(Amplitude.ar(sig, 0.02, 0.3)));
 			Out.ar(\out.kr(0), Pan2.ar(sig, Lag.kr(\pan.kr(0), 0.1)));
 		}).add;
 
