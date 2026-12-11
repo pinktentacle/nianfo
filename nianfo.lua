@@ -19,8 +19,18 @@
 engine.name = "Nianfo"
 
 local LOOPS = include("lib/loops")
+local Splash = include("lib/splash")
 local DATA = _path.data .. "nianfo/"
 local N = 8
+local splash_t0 = nil      -- the opening plays until splash_t0 + Splash.DUR, or a key
+
+local function splashing()
+  return splash_t0 ~= nil and util.time() < splash_t0 + Splash.DUR
+end
+local function skip_splash()
+  if splashing() then splash_t0 = nil; return true end
+  return false
+end
 
 -- each edition's box: its grey and its finish (its name is the machine's number)
 local LOOK = {
@@ -555,6 +565,11 @@ local function draw_fx()
 end
 
 function redraw()
+  if splashing() then
+    Splash.draw(util.time() - splash_t0)
+    screen.update()
+    return
+  end
   screen.clear()
   if view == "wall" then
     draw_wall()
@@ -572,6 +587,11 @@ end
 -- is the next edition), pitch down and up, volume down and up.
 local function grid_redraw()
   g:all(0)
+  if splashing() then
+    Splash.grid(g, util.time() - splash_t0)
+    g:refresh()
+    return
+  end
   for i = 1, N do
     local x = (i - 1) * 2 + 1
     local lit = on(i) and (5 + math.floor(util.clamp(amp[i][1] * 7, 0, 1) * 10)) or 2
@@ -596,6 +616,7 @@ local function next_edition(i, d)
 end
 
 g.key = function(x, y, z)
+  if z == 1 and skip_splash() then return end
   if z == 0 then return end
   local i = math.floor((x - 1) / 2) + 1
   local right = (x - 1) % 2 == 1
@@ -621,6 +642,7 @@ end
 -- ---------------------------------------------------------------- controls
 
 function enc(n, d)
+  if skip_splash() then return end
   if view == "fx" then
     if n == 1 then
       fx_sel = util.clamp(fx_sel + d, 1, #KNOBS)
@@ -655,6 +677,7 @@ function enc(n, d)
 end
 
 function key(n, z)
+  if z == 1 and n > 1 and skip_splash() then return end
   if n == 1 then
     shift = z == 1
     return
@@ -701,6 +724,7 @@ local function tick()
 end
 
 function init()
+  splash_t0 = util.time()
   local names = {}
   for e, edition in ipairs(LOOPS) do names[e] = edition.name end
 
