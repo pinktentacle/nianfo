@@ -194,10 +194,12 @@ function S.draw(t)
 end
 
 -- the grid: the drone's breaths as rings from the middle
-function S.grid(g, t)
+function S.grid(g, t, cols, rows)
   local fade = util.clamp(S.DUR - t, 0, 1)
-  for x = 1, 16 do
-    for y = 1, 8 do
+  for kx = 1, cols do
+    for ky = 1, rows do
+      -- on sixteen by eight, whatever the grid's size
+      local x, y = (kx - 0.5) * 16 / cols + 0.5, (ky - 0.5) * 8 / rows + 0.5
       local d = math.sqrt((x - 8.5) ^ 2 + (y - 4.5) ^ 2)
       local l = 0
       for w = 0, 3 do
@@ -206,7 +208,7 @@ function S.grid(g, t)
           l = math.max(l, (1 - math.min(1, math.abs(d - a * 9))) * (1 - a / 1.2))
         end
       end
-      g:led(x, y, lv(5 * l * fade))
+      g:led(kx, ky, lv(5 * l * fade))
     end
   end
 end

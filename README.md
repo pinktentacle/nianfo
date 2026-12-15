@@ -29,8 +29,16 @@ echo and a large room.
 | K1 + E2 | its pan |
 | K1 + K3 | the next view: the wall, one box close, the effects |
 
-On the effects view, E1 chooses a knob and E2 / E3 turn it. A grid, if
-there is one, has a column pair for each box.
+On the effects view, E1 chooses a knob and E2 / E3 turn it.
+
+**Grid** (optional): two columns a box, from the top its switch, its nine
+loops (the tenth key is the next edition), its pitch down and up, its
+volume down and up. On a grid of 256, eight more rows: the box's volume on
+the left, the lowest key twice for silence, and its pitch on the right, from
+two octaves down to one up by fifths, fourths and octaves. On a grid of 64,
+a column a box: the first row switches it, the second chooses it without
+switching it. Then, for the box chosen: its loops (rows 4 and 5, the last
+key of row 5 is the next edition), its pitch (row 7) and its volume (row 8).
 
 ## Credits
 

@@ -65,6 +65,11 @@ local ready = false
 local last_t = 0
 local redraw_metro = nil
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 
 local function pid(i, name) return "b" .. i .. "_" .. name end
 local function on(i) return params:get(pid(i, "on")) == 2 end
@@ -584,21 +589,67 @@ end
 -- ---------------------------------------------------------------- grid (optional)
 
 -- Two columns a box: its switch on top, its nine loops below (the tenth key
--- is the next edition), pitch down and up, volume down and up.
+-- is the next edition), pitch down and up, volume down and up. On 256 keys,
+-- under them: its volume as a fader on the left, its pitch on the right. On
+-- 64 keys, a column a box, and the loops, the pitch and the volume of the
+-- one chosen.
+local PITCHES = { -24, -12, -7, -5, 0, 5, 7, 12 }
+
+-- the pitch key nearest to a box's pitch
+local function pitch_key(i)
+  local p, at = params:get(pid(i, "pitch")), 1
+  for k, v in ipairs(PITCHES) do
+    if math.abs(v - p) < math.abs(PITCHES[at] - p) then at = k end
+  end
+  return at
+end
+
+local function volume_lit(i, k) return params:get(pid(i, "vol")) * 8 >= k - 0.5 end
+
+-- a volume key: its eighth; the lowest again, silence
+local function volume_key(i, k)
+  local v = k / 8
+  if k == 1 and volume_lit(i, 1) and not volume_lit(i, 2) then v = 0 end
+  params:set(pid(i, "vol"), v)
+end
+
+local function box_light(i)
+  return on(i) and (5 + math.floor(util.clamp(amp[i][1] * 7, 0, 1) * 10)) or 2
+end
+
+local function loop_light(i, n)
+  return n == cur(i) and (on(i) and 15 or 8) or 3
+end
+
 local function grid_redraw()
   g:all(0)
+  local cols, rows = grid_size()
   if splashing() then
-    Splash.grid(g, util.time() - splash_t0)
+    Splash.grid(g, util.time() - splash_t0, cols, rows)
+    g:refresh()
+    return
+  end
+  if cols < 16 then
+    local pk = pitch_key(sel)
+    for i = 1, N do
+      g:led(i, 1, box_light(i))
+      g:led(i, 2, i == sel and 9 or 2)
+      if i <= count(sel) then g:led(i, 4, loop_light(sel, i)) end
+      g:led(i, 7, i == pk and 12 or 2)
+      g:led(i, 8, volume_lit(sel, i) and 8 or 2)
+    end
+    if count(sel) > 8 then g:led(1, 5, loop_light(sel, 9)) end
+    g:led(8, 5, 6)
     g:refresh()
     return
   end
   for i = 1, N do
     local x = (i - 1) * 2 + 1
-    local lit = on(i) and (5 + math.floor(util.clamp(amp[i][1] * 7, 0, 1) * 10)) or 2
+    local lit = box_light(i)
     g:led(x, 1, lit)
     g:led(x + 1, 1, lit)
     for n = 1, count(i) do
-      g:led(x + (n - 1) % 2, 2 + math.floor((n - 1) / 2), n == cur(i) and (on(i) and 15 or 8) or 3)
+      g:led(x + (n - 1) % 2, 2 + math.floor((n - 1) / 2), loop_light(i, n))
     end
     g:led(x + 1, 6, 6)
     g:led(x, 7, 4)
@@ -606,6 +657,13 @@ local function grid_redraw()
     g:led(x, 8, 3)
     g:led(x + 1, 8, 3)
     if i == sel then g:led(x, 6, 9) end
+    if rows > 8 then
+      local pk = pitch_key(i)
+      for k = 1, 8 do
+        g:led(x, 17 - k, volume_lit(i, k) and 8 or 2)
+        g:led(x + 1, 17 - k, k == pk and 12 or (PITCHES[k] == 0 and 3 or 1))
+      end
+    end
   end
   g:refresh()
 end
@@ -615,9 +673,34 @@ local function next_edition(i, d)
   show(LOOPS[ed(i)].name)
 end
 
+local function choose_loop(i, n)
+  params:set(pid(i, "loop"), n)
+  if not on(i) then params:set(pid(i, "on"), 2) end
+end
+
+local function small_grid_key(x, y)
+  if y <= 2 then
+    sel = x
+    if y == 1 then params:set(pid(x, "on"), on(x) and 1 or 2) end
+  elseif y == 4 or (y == 5 and x == 1) then
+    local n = y == 4 and x or 9
+    if n <= count(sel) then choose_loop(sel, n) end
+  elseif y == 5 and x == 8 then
+    next_edition(sel, 1)
+  elseif y == 7 then
+    params:set(pid(sel, "pitch"), PITCHES[x])
+  elseif y == 8 then
+    volume_key(sel, x)
+  end
+end
+
 g.key = function(x, y, z)
   if z == 1 and skip_splash() then return end
   if z == 0 then return end
+  if grid_size() < 16 then
+    small_grid_key(x, y)
+    return
+  end
   local i = math.floor((x - 1) / 2) + 1
   local right = (x - 1) % 2 == 1
   if i > N then return end
@@ -627,8 +710,7 @@ g.key = function(x, y, z)
   elseif y <= 6 then
     local n = (y - 2) * 2 + (right and 2 or 1)
     if n <= count(i) then
-      params:set(pid(i, "loop"), n)
-      if not on(i) then params:set(pid(i, "on"), 2) end
+      choose_loop(i, n)
     elseif right then
       next_edition(i, 1)
     end
@@ -636,6 +718,10 @@ g.key = function(x, y, z)
     params:set(pid(i, "pitch"), util.clamp(params:get(pid(i, "pitch")) + (right and 1 or -1), -24, 12))
   elseif y == 8 then
     params:set(pid(i, "vol"), util.clamp(params:get(pid(i, "vol")) + (right and 0.05 or -0.05), 0, 1))
+  elseif right then
+    params:set(pid(i, "pitch"), PITCHES[17 - y])
+  else
+    volume_key(i, 17 - y)
   end
 end
 
