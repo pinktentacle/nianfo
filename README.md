@@ -1,13 +1,12 @@
 # nianfo
 
+![the opening](screenshots/opening.png)
+
 A wall of loop boxes for norns, after the little Buddha Machines that play
 one drone, round and round, through a coin-sized speaker. Eight boxes, each
 with any of the loops of six editions, each at its own pitch and volume —
 played together, through the box's speaker, tape wobble, a tired battery,
 echo and a large room.
-
-![the wall](screenshots/wall.png)
-![one box](screenshots/box.png)
 
 ## Install
 
@@ -28,6 +27,22 @@ echo and a large room.
 | K1 + E1 | its edition |
 | K1 + E2 | its pan |
 | K1 + K3 | the next view: the wall, one box close, the effects |
+
+On the wall, the first view, each box stands on a shelf. A box is lit when it
+is playing and darker when it is off. The small light at its top left is its
+switch, the number at its top right is the loop it plays, and the mark under
+its grille is its edition. The corner brackets are on the box you have chosen.
+
+![the wall](screenshots/wall.png)
+
+The close view of a box shows the box on the left. On the right, at the top,
+are its edition and its number. Under them are the name of the loop it plays,
+and the loop's place among those of the edition, such as 1/9. A bar shows
+where the loop is, with its length in seconds and whether the box is on. Below are its pitch on a
+ruler, its volume and its pan. The eight small squares at the bottom are the
+wall in small: the lit ones are on, and the line under one marks this box.
+
+![one box](screenshots/box.png)
 
 On the effects view, E1 chooses a knob and E2 / E3 turn it.
 
